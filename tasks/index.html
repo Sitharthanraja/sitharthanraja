@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tasks | Sitharthan Raja</title>
+  <meta name="description" content="Personal task manager for day-to-day tasks and reminders.">
+  <style>
+    :root {
+      --bg: #fdfdfd;
+      --card: #ffffff;
+      --text: #333;
+      --muted: #888;
+      --border: #eaeaea;
+      --accent: #0077cc;
+      --accent-soft: #e8f3fb;
+      --danger: #d64545;
+      --danger-soft: #fdecec;
+      --warn: #c77b00;
+      --warn-soft: #fff4e0;
+      --done: #2e9e5b;
+      --done-soft: #e9f7ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 1em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1em;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: bold; font-size: 1.1em; }
+    .brand a { color: var(--text); text-decoration: none; }
+    .brand span { color: var(--accent); }
+    .header-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9em;
+      margin-left: 1em;
+    }
+    .header-links a:hover { color: var(--accent); }
+    main {
+      max-width: 720px;
+      margin: 2em auto 4em;
+      padding: 0 1em;
+    }
+    h1 { font-size: 1.6em; margin: 0 0 0.25em; }
+    .subtitle { color: var(--muted); margin: 0 0 1.5em; font-size: 0.95em; }
+
+    /* Add-task form */
+    form#add-form {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1em;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.6em;
+      margin-bottom: 1.5em;
+    }
+    .form-row {
+      display: flex;
+      gap: 0.6em;
+      flex-wrap: wrap;
+    }
+    input[type="text"], input[type="datetime-local"], select, textarea {
+      font: inherit;
+      color: inherit;
+      padding: 0.55em 0.7em;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      min-width: 0;
+    }
+    input[type="text"]#task-title { flex: 1 1 100%; font-size: 1.05em; }
+    input[type="datetime-local"] { flex: 1 1 200px; }
+    select { flex: 0 1 140px; }
+    textarea { flex: 1 1 100%; resize: vertical; min-height: 2.4em; }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 0.55em 1em;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: bold;
+    }
+    button.primary:hover { background: #005fa3; }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    button.primary:hover { color: #fff; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75em;
+      flex-wrap: wrap;
+      margin-bottom: 1em;
+    }
+    .filters { display: flex; gap: 0.4em; flex-wrap: wrap; }
+    .filters button {
+      padding: 0.35em 0.9em;
+      font-size: 0.9em;
+      border-radius: 999px;
+    }
+    .filters button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .toolbar-right { display: flex; gap: 0.4em; align-items: center; flex-wrap: wrap; }
+    .toolbar-right button { font-size: 0.85em; padding: 0.35em 0.8em; }
+    #counter { color: var(--muted); font-size: 0.9em; }
+
+    /* Task list */
+    ul#task-list { list-style: none; padding: 0; margin: 0; }
+    li.task {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8em 1em;
+      margin-bottom: 0.6em;
+      display: flex;
+      gap: 0.8em;
+      align-items: flex-start;
+    }
+    li.task.done { opacity: 0.65; }
+    li.task.done .task-title { text-decoration: line-through; color: var(--muted); }
+    .task-check {
+      margin-top: 0.2em;
+      width: 1.15em;
+      height: 1.15em;
+      accent-color: var(--done);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .task-body { flex: 1; min-width: 0; }
+    .task-title { font-size: 1em; word-break: break-word; }
+    .task-notes {
+      color: var(--muted);
+      font-size: 0.88em;
+      margin-top: 0.25em;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .task-meta {
+      display: flex;
+      gap: 0.5em;
+      flex-wrap: wrap;
+      margin-top: 0.45em;
+      font-size: 0.78em;
+    }
+    .badge {
+      padding: 0.15em 0.6em;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.overdue { background: var(--danger-soft); color: var(--danger); font-weight: bold; }
+    .badge.today { background: var(--warn-soft); color: var(--warn); font-weight: bold; }
+    .badge.prio-high { background: var(--danger-soft); color: var(--danger); }
+    .badge.prio-medium { background: var(--warn-soft); color: var(--warn); }
+    .badge.prio-low { background: var(--done-soft); color: var(--done); }
+    .task-actions { display: flex; gap: 0.3em; flex-shrink: 0; }
+    .task-actions button {
+      padding: 0.25em 0.55em;
+      font-size: 0.85em;
+      color: var(--muted);
+      border-color: transparent;
+      background: transparent;
+    }
+    .task-actions button:hover { color: var(--accent); border-color: var(--border); }
+    .task-actions button.delete:hover { color: var(--danger); }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 3em 1em;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    /* Edit mode inside a task card */
+    .edit-form { flex: 1; display: grid; gap: 0.5em; }
+    .edit-form .form-row { display: flex; gap: 0.5em; flex-wrap: wrap; }
+    .edit-form input[type="text"] { flex: 1 1 100%; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8em;
+      padding: 2em 1em;
+    }
+    @media (max-width: 480px) {
+      .task-actions { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand"><a href="https://sitharthanraja.com">Sitharthan Raja</a> <span>/ Tasks</span></div>
+      <nav class="header-links">
+        <a href="https://sitharthanraja.com">Home</a>
+        <a href="#" id="export-link">Export</a>
+        <a href="#" id="import-link">Import</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>My Tasks</h1>
+    <p class="subtitle">Day-to-day tasks and reminders. Saved privately in this browser.</p>
+
+    <form id="add-form" autocomplete="off">
+      <div class="form-row">
+        <input type="text" id="task-title" placeholder="What do you need to do?" required maxlength="300">
+      </div>
+      <div class="form-row">
+        <input type="datetime-local" id="task-due" title="Due date and time (optional)">
+        <select id="task-priority" title="Priority">
+          <option value="">No priority</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <button type="submit" class="primary">Add task</button>
+      </div>
+      <div class="form-row">
+        <textarea id="task-notes" placeholder="Notes (optional)" rows="1" maxlength="2000"></textarea>
+      </div>
+    </form>
+
+    <div class="toolbar">
+      <div class="filters" role="tablist">
+        <button data-filter="all" class="active">All</button>
+        <button data-filter="today">Today</button>
+        <button data-filter="active">Active</button>
+        <button data-filter="done">Completed</button>
+      </div>
+      <div class="toolbar-right">
+        <span id="counter"></span>
+        <button id="notify-btn" title="Get a browser notification when a task is due">🔔 Reminders</button>
+        <button id="clear-done" title="Remove all completed tasks">Clear completed</button>
+      </div>
+    </div>
+
+    <ul id="task-list"></ul>
+    <div class="empty" id="empty-state" hidden>No tasks here. Add one above to get organised. ✅</div>
+
+    <input type="file" id="import-file" accept="application/json" hidden>
+  </main>
+
+  <footer>tasks.sitharthanraja.com — data is stored locally in your browser (localStorage).</footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'sr_tasks_v1';
+      var tasks = load();
+      var filter = 'all';
+      var editingId = null;
+      var notifiedIds = {}; // due-reminders already shown this session
+
+      var listEl = document.getElementById('task-list');
+      var emptyEl = document.getElementById('empty-state');
+      var counterEl = document.getElementById('counter');
+      var addForm = document.getElementById('add-form');
+      var titleEl = document.getElementById('task-title');
+      var dueEl = document.getElementById('task-due');
+      var prioEl = document.getElementById('task-priority');
+      var notesEl = document.getElementById('task-notes');
+
+      function load() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          var data = raw ? JSON.parse(raw) : [];
+          return Array.isArray(data) ? data : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function save() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      }
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      function startOfDay(d) {
+        var x = new Date(d);
+        x.setHours(0, 0, 0, 0);
+        return x.getTime();
+      }
+
+      function dueStatus(task) {
+        if (!task.due || task.done) return null;
+        var due = new Date(task.due).getTime();
+        var now = Date.now();
+        if (due < now) return 'overdue';
+        if (startOfDay(due) === startOfDay(now)) return 'today';
+        return null;
+      }
+
+      function formatDue(due) {
+        var d = new Date(due);
+        var opts = { day: 'numeric', month: 'short' };
+        if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+        var dateStr = d.toLocaleDateString(undefined, opts);
+        var timeStr = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+        return dateStr + ', ' + timeStr;
+      }
+
+      function visibleTasks() {
+        var now = Date.now();
+        return tasks.filter(function (t) {
+          if (filter === 'active') return !t.done;
+          if (filter === 'done') return t.done;
+          if (filter === 'today') {
+            return !t.done && t.due && (startOfDay(t.due) === startOfDay(now) || new Date(t.due).getTime() < now);
+          }
+          return true;
+        });
+      }
+
+      function sortTasks(arr) {
+        var prioRank = { high: 0, medium: 1, low: 2, '': 3 };
+        return arr.slice().sort(function (a, b) {
+          if (a.done !== b.done) return a.done ? 1 : -1;
+          var ad = a.due ? new Date(a.due).getTime() : Infinity;
+          var bd = b.due ? new Date(b.due).getTime() : Infinity;
+          if (ad !== bd) return ad - bd;
+          var ap = prioRank[a.priority || ''], bp = prioRank[b.priority || ''];
+          if (ap !== bp) return ap - bp;
+          return b.created - a.created;
+        });
+      }
+
+      function render() {
+        var visible = sortTasks(visibleTasks());
+        listEl.innerHTML = '';
+        emptyEl.hidden = visible.length > 0;
+
+        visible.forEach(function (task) {
+          var li = document.createElement('li');
+          li.className = 'task' + (task.done ? ' done' : '');
+
+          if (editingId === task.id) {
+            li.appendChild(buildEditForm(task));
+            listEl.appendChild(li);
+            return;
+          }
+
+          var check = document.createElement('input');
+          check.type = 'checkbox';
+          check.className = 'task-check';
+          check.checked = !!task.done;
+          check.title = task.done ? 'Mark as not done' : 'Mark as completed';
+          check.addEventListener('change', function () {
+            task.done = check.checked;
+            task.completedAt = task.done ? Date.now() : null;
+            save();
+            render();
+          });
+
+          var body = document.createElement('div');
+          body.className = 'task-body';
+
+          var title = document.createElement('div');
+          title.className = 'task-title';
+          title.textContent = task.title;
+          body.appendChild(title);
+
+          if (task.notes) {
+            var notes = document.createElement('div');
+            notes.className = 'task-notes';
+            notes.textContent = task.notes;
+            body.appendChild(notes);
+          }
+
+          var meta = document.createElement('div');
+          meta.className = 'task-meta';
+          if (task.due) {
+            var status = dueStatus(task);
+            var dueBadge = document.createElement('span');
+            dueBadge.className = 'badge' + (status ? ' ' + status : '');
+            dueBadge.textContent = (status === 'overdue' ? '⚠ Overdue · ' : '📅 ') + formatDue(task.due);
+            meta.appendChild(dueBadge);
+          }
+          if (task.priority) {
+            var prioBadge = document.createElement('span');
+            prioBadge.className = 'badge prio-' + task.priority;
+            prioBadge.textContent = task.priority.charAt(0).toUpperCase() + task.priority.slice(1);
+            meta.appendChild(prioBadge);
+          }
+          if (meta.children.length) body.appendChild(meta);
+
+          var actions = document.createElement('div');
+          actions.className = 'task-actions';
+
+          var editBtn = document.createElement('button');
+          editBtn.textContent = '✏️';
+          editBtn.title = 'Edit task';
+          editBtn.addEventListener('click', function () {
+            editingId = task.id;
+            render();
+          });
+
+          var delBtn = document.createElement('button');
+          delBtn.className = 'delete';
+          delBtn.textContent = '🗑';
+          delBtn.title = 'Delete task';
+          delBtn.addEventListener('click', function () {
+            if (confirm('Delete "' + task.title + '"?')) {
+              tasks = tasks.filter(function (t) { return t.id !== task.id; });
+              save();
+              render();
+            }
+          });
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          li.appendChild(check);
+          li.appendChild(body);
+          li.appendChild(actions);
+          listEl.appendChild(li);
+        });
+
+        var open = tasks.filter(function (t) { return !t.done; }).length;
+        counterEl.textContent = open + ' open / ' + tasks.length + ' total';
+      }
+
+      function toLocalInputValue(iso) {
+        var d = new Date(iso);
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+               'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      function buildEditForm(task) {
+        var form = document.createElement('form');
+        form.className = 'edit-form';
+
+        var rowTitle = document.createElement('div');
+        rowTitle.className = 'form-row';
+        var t = document.createElement('input');
+        t.type = 'text'; t.value = task.title; t.required = true; t.maxLength = 300;
+        rowTitle.appendChild(t);
+
+        var rowMeta = document.createElement('div');
+        rowMeta.className = 'form-row';
+        var d = document.createElement('input');
+        d.type = 'datetime-local';
+        if (task.due) d.value = toLocalInputValue(task.due);
+        var p = document.createElement('select');
+        [['', 'No priority'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']].forEach(function (o) {
+          var opt = document.createElement('option');
+          opt.value = o[0]; opt.textContent = o[1];
+          if ((task.priority || '') === o[0]) opt.selected = true;
+          p.appendChild(opt);
+        });
+        rowMeta.appendChild(d);
+        rowMeta.appendChild(p);
+
+        var rowNotes = document.createElement('div');
+        rowNotes.className = 'form-row';
+        var n = document.createElement('textarea');
+        n.rows = 2; n.maxLength = 2000; n.placeholder = 'Notes (optional)';
+        n.value = task.notes || '';
+        rowNotes.appendChild(n);
+
+        var rowBtns = document.createElement('div');
+        rowBtns.className = 'form-row';
+        var saveBtn = document.createElement('button');
+        saveBtn.type = 'submit'; saveBtn.className = 'primary'; saveBtn.textContent = 'Save';
+        var cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button'; cancelBtn.textContent = 'Cancel';
+        cancelBtn.addEventListener('click', function () { editingId = null; render(); });
+        rowBtns.appendChild(saveBtn);
+        rowBtns.appendChild(cancelBtn);
+
+        form.appendChild(rowTitle);
+        form.appendChild(rowMeta);
+        form.appendChild(rowNotes);
+        form.appendChild(rowBtns);
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          task.title = t.value.trim();
+          task.due = d.value ? new Date(d.value).toISOString() : null;
+          task.priority = p.value;
+          task.notes = n.value.trim();
+          delete notifiedIds[task.id]; // re-arm reminder if due changed
+          editingId = null;
+          save();
+          render();
+        });
+        return form;
+      }
+
+      addForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var title = titleEl.value.trim();
+        if (!title) return;
+        tasks.push({
+          id: uid(),
+          title: title,
+          notes: notesEl.value.trim(),
+          due: dueEl.value ? new Date(dueEl.value).toISOString() : null,
+          priority: prioEl.value,
+          done: false,
+          created: Date.now(),
+          completedAt: null
+        });
+        addForm.reset();
+        titleEl.focus();
+        save();
+        render();
+      });
+
+      document.querySelectorAll('.filters button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          filter = btn.dataset.filter;
+          document.querySelectorAll('.filters button').forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          render();
+        });
+      });
+
+      document.getElementById('clear-done').addEventListener('click', function () {
+        var doneCount = tasks.filter(function (t) { return t.done; }).length;
+        if (!doneCount) return;
+        if (confirm('Remove ' + doneCount + ' completed task(s)?')) {
+          tasks = tasks.filter(function (t) { return !t.done; });
+          save();
+          render();
+        }
+      });
+
+      // Export / import for backup or moving between devices
+      document.getElementById('export-link').addEventListener('click', function (e) {
+        e.preventDefault();
+        var blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'tasks-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      var importFile = document.getElementById('import-file');
+      document.getElementById('import-link').addEventListener('click', function (e) {
+        e.preventDefault();
+        importFile.click();
+      });
+      importFile.addEventListener('change', function () {
+        var file = importFile.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var imported = JSON.parse(reader.result);
+            if (!Array.isArray(imported)) throw new Error('Invalid format');
+            var existing = {};
+            tasks.forEach(function (t) { existing[t.id] = true; });
+            imported.forEach(function (t) {
+              if (t && t.id && t.title && !existing[t.id]) tasks.push(t);
+            });
+            save();
+            render();
+            alert('Import complete.');
+          } catch (err) {
+            alert('Could not import: not a valid tasks backup file.');
+          }
+          importFile.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Due-time reminders via browser notifications (only while the page is open)
+      var notifyBtn = document.getElementById('notify-btn');
+      function updateNotifyBtn() {
+        if (!('Notification' in window)) {
+          notifyBtn.hidden = true;
+          return;
+        }
+        notifyBtn.textContent = Notification.permission === 'granted' ? '🔔 Reminders on' : '🔔 Reminders';
+      }
+      notifyBtn.addEventListener('click', function () {
+        if (!('Notification' in window)) return;
+        if (Notification.permission === 'granted') {
+          alert('Reminders are on. You\'ll get a notification when a task is due, while this page is open.');
+        } else {
+          Notification.requestPermission().then(updateNotifyBtn);
+        }
+      });
+      updateNotifyBtn();
+
+      setInterval(function () {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        var now = Date.now();
+        tasks.forEach(function (t) {
+          if (t.done || !t.due || notifiedIds[t.id]) return;
+          var due = new Date(t.due).getTime();
+          if (due <= now && now - due < 60 * 60 * 1000) {
+            notifiedIds[t.id] = true;
+            new Notification('Task due: ' + t.title, {
+              body: t.notes || 'Due ' + formatDue(t.due),
+              tag: 'sr-task-' + t.id
+            });
+          }
+        });
+      }, 30000);
+
+      // Refresh badges (overdue/today) once a minute
+      setInterval(render, 60000);
+
+      render();
+      titleEl.focus();
+    })();
+  </script>
+</body>
+</html>
